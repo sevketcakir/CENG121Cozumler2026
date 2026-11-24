@@ -13,6 +13,7 @@ Bu depo, **CENG 121 Algoritmalar ve Programlama** dersi laboratuvar uygulamalar�
 * **[Hafta 6: C Programlama Uygulamaları](#-hafta-6-c-programlama-uygulamaları)** *(Kullanıcı Tanımlı Fonksiyonlar, Prototip Bildirimi, Dönüş Tipleri, `<math.h>` & Özyineleme (Recursion))*
 * **[Hafta 7: C Programlama Uygulamaları](#-hafta-7-c-programlama-uygulamaları)** *(Tek ve Çok Boyutlu Diziler, Frekans Analizi, Dairesel Rotasyon & Karakter Dizileri (Strings))*
 * **[Hafta 8: C Programlama Uygulamaları](#-hafta-8-c-programlama-uygulamaları)** *(İşaretçiler (Pointers), İşaretçi Aritmetiği, `const` İşaretçiler & Kayan Pencere)*
+* **[Hafta 10: C Programlama Uygulamaları](#-hafta-10-c-programlama-uygulamaları)** *(Yapılar (`struct`), `typedef`, Yapı Dizileri, Öklid Uzaklığı & Banka Simülasyonu)*
 
 ---
 
@@ -586,6 +587,83 @@ gcc -Wall hafta8/p8.1.c -o p8.1
 
 # veya tek komutta derleme ve çalıştırma:
 gcc -Wall hafta8/p8.4.c -o p8.4 && ./p8.4
+```
+
+---
+
+## 🏗️ Hafta 10: C Programlama Uygulamaları
+
+Hafta 10 laboratuvarında farklı veri tiplerini tek bir çatı altında birleştirmeye olanak tanıyan **yapılar (`struct`)** ve **`typedef`** kullanımı ele alınmıştır. Yapı dizileri (array of structs), yapı üyelerine erişim (`.` operatörü), yapıların ve yapı dizilerinin fonksiyonlara parametre olarak aktarılması, `<math.h>` ile iki nokta arası Öklid uzaklığı hesabı ve `<string.h>` (`strcmp`) kullanılarak banka hesap hareketleri simülasyonu uygulanmıştır.
+
+### 📋 Hafta 10 Problem ve Çözüm Özeti
+
+| Dosya | Problem | Konu & Anahtar Kavramlar |
+| :--- | :--- | :--- |
+| [`p10.1.c`](hafta10/p10.1.c) | **En Yüksek Maaşlı Çalışanı Bulma** | `typedef struct`, yapı dizisi (`Calisan`), üye erişimi (`.`), maksimum indeks takibi |
+| [`p10.2.c`](hafta10/p10.2.c) | **En Yakın İki Nokta Arasındaki Uzaklık** | `Nokta` yapısı, yapıların fonksiyona aktarımı, VLA yapı dizisi, `<math.h>` (`sqrt`, `pow`, `-lm`), çift tarama |
+| [`p10.3.c`](hafta10/p10.3.c) | **Banka Hesap Hareketleri Simülasyonu** | `Hesap` yapı dizisi, yapı dizisinin fonksiyon içinde güncellenmesi, `<string.h>` (`strcmp`), modüler bakiye sorgulama |
+
+---
+
+### 🔍 Kodların Detaylı Analizi
+
+#### 1. Problem 10.1: En Yüksek Maaşlı Çalışanı Bulma ([`p10.1.c`](hafta10/p10.1.c))
+* **Amaç:** Kullanıcıdan çalışan sayısını ve her çalışanın ad–maaş bilgilerini alarak en yüksek maaşlı çalışanın adını ekrana yazdırmak.
+* **Yapı Tanımı:**
+  ```c
+  typedef struct calisan {
+      char ad[50];
+      int maas;
+  } Calisan;
+  ```
+* **Önemli Noktalar:**
+  * `typedef struct` kullanımı sayesinde her tanımlamada `struct calisan` yazmak yerine doğrudan `Calisan` tip adı kullanılabilmektedir.
+  * Çalışan kayıtları `Calisan calisanlar[30];` dizisinde saklanır; üyelere nokta operatörüyle (`calisanlar[i].ad`, `&calisanlar[i].maas`) erişilir.
+  * `maksIndeks = 0` başlangıç varsayımıyla `i = 1`'den başlayarak diğer tüm çalışanların maaşları karşılaştırılır, daha yüksek maaş bulunduğunda `maksIndeks` güncellenir ve sonuçta `calisanlar[maksIndeks].ad` yazdırılır.
+
+#### 2. Problem 10.2: En Yakın İki Nokta Arasındaki Uzaklık ([`p10.2.c`](hafta10/p10.2.c))
+* **Amaç:** İki boyutlu düzlemde verilen $N$ adet nokta arasından birbirine en yakın iki nokta arasındaki Öklid uzaklığını virgülden sonra 2 basamakla (`%.2f`) hesaplamak.
+* **Yapı Tanımı ve Fonksiyon İmzası:**
+  * `typedef struct nokta { int x; int y; } Nokta;`
+  * `double uzaklik(Nokta a, Nokta b);`
+* **Matematiksel Formül (Öklid Uzaklığı):**
+  $$d = \sqrt{(a_x - b_x)^2 + (a_y - b_y)^2}$$
+* **Önemli Noktalar:**
+  * `Nokta noktalar[noktaSayisi];` ile değişken boyutlu (VLA) yapı dizisi oluşturulur.
+  * `uzaklik` fonksiyonu iki `Nokta` yapısını parametre olarak alır ve `<math.h>` kütüphanesindeki `sqrt()` ve `pow()` fonksiyonlarını kullanarak mesafeyi döndürür.
+  * İlk iki noktanın mesafesi (`uzaklik(noktalar[0], noktalar[1])`) başlangıç minimumu olarak atanır.
+  * Dış döngü `i = 0 .. noktaSayisi - 2`, iç döngü `j = i + 1 .. noktaSayisi - 1` şeklinde kurularak bir noktanın kendisiyle kıyaslanması ve aynı çiftin iki kez hesaplanması engellenir.
+  * `<math.h>` kullanıldığı için Linux/GCC ortamında derlerken `-lm` bayrağı eklenmelidir.
+
+#### 3. Problem 10.3: Banka Hesap Hareketleri Simülasyonu ([`p10.3.c`](hafta10/p10.3.c))
+* **Amaç:** Müşteri hesaplarını başlangıç bakiyesi `0` olacak şekilde oluşturmak, verilen para yatırma/çekme hareketlerini ilgili hesaplara uygulamak ve sonunda sorgulanan müşterinin güncel bakiyesini ekrana yazdırmak.
+* **Yapı Tanımı ve Fonksiyon İmzaları:**
+  * `typedef struct hesap { char ad[50]; int bakiye; } Hesap;`
+  * `void hesap_guncelle(Hesap hesap[], int hesap_sayisi, char *ad, int miktar);`
+  * `int bakiye_getir(Hesap hesap[], int hesap_sayisi, const char *ad);`
+* **Önemli Noktalar:**
+  * Müşteri adları `Hesap hesaplar[hesap_sayisi];` dizisine okunurken her kaydın başlangıç bakiyesi açıkça `0` olarak atanır (`hesaplar[i].bakiye = 0;`).
+  * C dilinde karakter dizileri `==` operatörüyle karşılaştırılamadığı için `<string.h>` kütüphanesindeki `strcmp(ad, hesap[i].ad) == 0` fonksiyonu ile müşteri eşleştirmesi yapılır.
+  * `hesap_guncelle` fonksiyonuna yapı dizisi aktarıldığından, eşleşen kayıtta yapılan `hesap[i].bakiye += miktar;` değişikliği doğrudan `main` içindeki diziyi günceller ve `return;` ile erken çıkış sağlanır.
+  * `bakiye_getir` fonksiyonu, aranan müşterinin adını `const char *ad` olarak alır; eşleşme bulursa güncel bakiyeyi, müşteri listede yoksa `0` değerini döndürür.
+
+---
+
+### ⚙️ C Kodlarını Derleme ve Çalıştırma
+
+Terminal üzerinden Hafta 10 kodlarını derleyip çalıştırmak için:
+
+```bash
+# Örnek: Problem 10.1 için
+gcc -Wall hafta10/p10.1.c -o p10.1
+./p10.1
+
+# Problem 10.2 için math kütüphanesi (-lm) ile derleme:
+gcc -Wall hafta10/p10.2.c -o p10.2 -lm
+./p10.2
+
+# Problem 10.3 için tek komutta derleme ve çalıştırma:
+gcc -Wall hafta10/p10.3.c -o p10.3 && ./p10.3
 ```
 
 
