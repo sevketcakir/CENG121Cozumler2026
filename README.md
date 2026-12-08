@@ -14,6 +14,7 @@ Bu depo, **CENG 121 Algoritmalar ve Programlama** dersi laboratuvar uygulamalar�
 * **[Hafta 7: C Programlama Uygulamaları](#-hafta-7-c-programlama-uygulamaları)** *(Tek ve Çok Boyutlu Diziler, Frekans Analizi, Dairesel Rotasyon & Karakter Dizileri (Strings))*
 * **[Hafta 8: C Programlama Uygulamaları](#-hafta-8-c-programlama-uygulamaları)** *(İşaretçiler (Pointers), İşaretçi Aritmetiği, `const` İşaretçiler & Kayan Pencere)*
 * **[Hafta 10: C Programlama Uygulamaları](#-hafta-10-c-programlama-uygulamaları)** *(Yapılar (`struct`), `typedef`, Yapı Dizileri, Öklid Uzaklığı & Banka Simülasyonu)*
+* **[Hafta 11: C Programlama Uygulamaları](#-hafta-11-c-programlama-uygulamaları)** *(Raylib ile 2B Grafik & Oyun Programlama, Fizik, Fare/Klavye Etkileşimi & Çarpışma Tespiti)*
 
 ---
 
@@ -591,7 +592,7 @@ gcc -Wall hafta8/p8.4.c -o p8.4 && ./p8.4
 
 ---
 
-## 🏗️ Hafta 10: C Programlama Uygulamaları
+## 📦 Hafta 10: C Programlama Uygulamaları
 
 Hafta 10 laboratuvarında farklı veri tiplerini tek bir çatı altında birleştirmeye olanak tanıyan **yapılar (`struct`)** ve **`typedef`** kullanımı ele alınmıştır. Yapı dizileri (array of structs), yapı üyelerine erişim (`.` operatörü), yapıların ve yapı dizilerinin fonksiyonlara parametre olarak aktarılması, `<math.h>` ile iki nokta arası Öklid uzaklığı hesabı ve `<string.h>` (`strcmp`) kullanılarak banka hesap hareketleri simülasyonu uygulanmıştır.
 
@@ -664,6 +665,82 @@ gcc -Wall hafta10/p10.2.c -o p10.2 -lm
 
 # Problem 10.3 için tek komutta derleme ve çalıştırma:
 gcc -Wall hafta10/p10.3.c -o p10.3 && ./p10.3
+```
+
+---
+
+## 🎮 Hafta 11: C Programlama Uygulamaları
+
+Hafta 11 laboratuvarında **Raylib** kütüphanesi kullanılarak C dilinde 2B grafik ve etkileşimli oyun programlamaya giriş yapılmıştır. Pencere yaşam döngüsü (`InitWindow`, `SetTargetFPS`, `CloseWindow`), oyun ana döngüsü (`while (!WindowShouldClose())`), güncelleme/çizim (`Update` / `Draw`) ayrımı, `struct` ve `Vector2` ile hareket/yerçekimi fiziği, fare ve klavye girdilerinin işlenmesi, nokta–daire ve daire–daire çarpışma tespiti ele alınmıştır.
+
+### 📋 Hafta 11 Problem ve Çözüm Özeti
+
+| Dosya | Problem | Konu & Anahtar Kavramlar |
+| :--- | :--- | :--- |
+| [`p11.1.c`](hafta11/p11.1.c) | **Pencere Oluşturma ve Metin Yazdırma** | `InitWindow`, `SetTargetFPS`, oyun döngüsü, `BeginDrawing`/`EndDrawing`, `MeasureText`, `DrawText` |
+| [`p11.2.c`](hafta11/p11.2.c) | **`struct` ile Hareket ve Kenarlardan Sektirme** | `TopVerisi` yapısı, `Vector2` konum/hız, sınır çarpışması (`yaricap` payı), `DrawCircleV` |
+| [`p11.3.c`](hafta11/p11.3.c) | **Gelişmiş Top Sektirmece (Fare & Yerçekimi)** | Yerçekimi ivmesi, `IsMouseButtonPressed`, `CheckCollisionPointCircle`, vektörel fırlatma, `TextFormat`, oyun durumu |
+| [`p11.4.c`](hafta11/p11.4.c) | **Hedef Avcısı (Klavye & Daire Çarpışması)** | `IsKeyPressed` / `IsKeyDown`, `CheckCollisionCircles`, `GetRandomValue`, `FLAG_WINDOW_ALWAYS_RUN`, skor ve yeniden başlatma |
+
+---
+
+### 🔍 Kodların Detaylı Analizi
+
+#### 1. Problem 11.1: Pencere Oluşturma ve Metin Yazdırma ([`p11.1.c`](hafta11/p11.1.c))
+* **Amaç:** Raylib ile $600 \times 400$ boyutunda, 60 FPS hızında çalışan bir pencere açmak ve ekrana yatayda ortalanmış `"Merhaba, Raylib!"` metnini çizdirmek.
+* **Önemli Noktalar:**
+  * `InitWindow(GENISLIK, 400, "Egzersiz 1")` ile pencere başlatılır, `SetTargetFPS(60)` ile kare hızı sabitlenir ve döngü bitiminde `CloseWindow()` ile kaynaklar kapatılır.
+  * `while (!WindowShouldClose())` oyun döngüsü içinde her kare `BeginDrawing()` ve `EndDrawing()` arasına alınır; `ClearBackground(RAYWHITE)` ile önceki kare temizlenir.
+  * `MeasureText("Merhaba, Raylib!", 20)` ile metnin piksel genişliği ölçülür ve `(GENISLIK - genislik) / 2` formülüyle yatay ortalama koordinatı (`x`) dinamik olarak hesaplanır.
+
+#### 2. Problem 11.2: `struct` Kullanarak Hareket ve Sektirme ([`p11.2.c`](hafta11/p11.2.c))
+* **Amaç:** `TopVerisi` yapısını kullanarak ekranın ortasından harekete başlayan bir topu sürekli hareket ettirmek ve pencerenin dört kenarından sektirmek.
+* **Yapı Tanımı:**
+  ```c
+  typedef struct {
+      Vector2 konum;
+      Vector2 hiz;
+      float yaricap;
+      Color renk;
+  } TopVerisi;
+  ```
+* **Algoritma Mantığı (Güncelleme & Çizim Ayrımı):**
+  * **Güncelleme (Update):** Her karede `top.konum.x += top.hiz.x;` ve `top.konum.y += top.hiz.y;` ile konum güncellenir.
+  * **Sınır Kontrolü:** Topun kenarının pencere dışına taşmaması için merkez koordinatları `top.yaricap` payı bırakılarak kontrol edilir (`<= top.yaricap` veya `>= ekran - top.yaricap`); çarpışma anında ilgili eksen hızı `-1` ile çarpılarak yön terslenir.
+  * **Çizim (Draw):** `DrawCircleV(top.konum, top.yaricap, top.renk)` ile vektör tabanlı daire çizdirilir.
+
+#### 3. Problem 11.3: Gelişmiş Top Sektirmece ([`p11.3.c`](hafta11/p11.3.c))
+* **Amaç:** Yerçekimi altında düşen topa fare ile tıklayarak onu havada tutmak, tıklanan noktaya göre topa yatay hız kazandırmak ve skor takibi yapmak.
+* **Önemli Noktalar:**
+  * **Yerçekimi Fiziği:** Her karede dikey hıza `yercekimi` (`0.5f`) eklenir (`top.hiz.y += yercekimi;`), ardından konum güncellenir. Sağ ve sol kenarlarda `top.hiz.x *= -1;` ile sekme uygulanır.
+  * **Fare & Nokta–Daire Çarpışması:** `IsMouseButtonPressed(MOUSE_LEFT_BUTTON)` ile sol tıklama ve `CheckCollisionPointCircle(GetMousePosition(), top.konum, top.yaricap)` ile imlecin topun üzerinde olup olmadığı kontrol edilir.
+  * **Vektörel Fırlatma:** Topa tıklandığında `top.hiz.y = -ziplamaGucu;` ile yukarı zıplatılır; yatay hız ise `top.hiz.x = (top.konum.x - GetMouseX()) * 0.2f;` formülüyle belirlenir (topun soluna tıklanırsa sağa, sağına tıklanırsa sola gider) ve `skor` artırılır.
+  * **Oyun Durumu:** Top alt sınırın dışına çıktığında (`top.konum.y > ekranYukseklik + top.yaricap`) `oyunBitti = true;` olur. `TextFormat("Skor: %d", skor)` ile dinamik skor metni basılır; `R` tuşuna (`IsKeyPressed(KEY_R)`) basıldığında oyun sıfırlanır.
+  * *(Not: Fare + klavye etkileşimi nedeniyle bu egzersizin yerel bilgisayarda çalıştırılması önerilir.)*
+
+#### 4. Problem 11.4: Hedef Avcısı ([`p11.4.c`](hafta11/p11.4.c))
+* **Amaç:** Klavye ile kontrol edilen ve yerçekiminden etkilenen topu zemine düşürmeden ekranda rastgele konumlarda beliren altın renkli hedefleri toplamak.
+* **Önemli Noktalar:**
+  * **Klavye Kontrolü (`IsKeyPressed` vs `IsKeyDown`):**
+    * `IsKeyPressed(KEY_SPACE)`: Her basışta bir kez tetiklenerek topu yukarı zıplatır (`top.hiz.y = -ziplamaGucu;`).
+    * `IsKeyDown(KEY_LEFT)` / `IsKeyDown(KEY_RIGHT)`: Tuş basılı tutulduğu sürece her karede yatay hıza `±0.5f` ivme ekler.
+    * `IsKeyPressed(KEY_R)`: Topu, hedefi, skoru ve oyun durumunu başlangıç değerlerine sıfırlar.
+  * **Daire–Daire Çarpışması ve Rastgele Hedef:** `CheckCollisionCircles(top.konum, top.yaricap, hedefKonum, hedefYaricap)` doğru döndüğünde `skor` artırılır ve `GetRandomValue()` ile hedef pencere sınırları içinde rastgele yeni bir koordinata taşınır.
+  * **Zemin Kontrolü & Pencere Bayrağı:** Yan duvarlarda sekme uygulanır; top alt kenara değdiğinde (`top.konum.y >= ekranYukseklik - top.yaricap`) oyun biter. `SetWindowState(FLAG_WINDOW_ALWAYS_RUN)` ile pencere odak kaybetse bile döngünün çalışması sağlanır.
+
+---
+
+### ⚙️ C Kodlarını Derleme ve Çalıştırma (Raylib)
+
+Hafta 11 uygulamaları **Raylib** kütüphanesine bağımlıdır. Terminal üzerinden derleyip çalıştırmak için:
+
+```bash
+# Örnek: Problem 11.1 için
+gcc -Wall hafta11/p11.1.c -o p11.1 -lraylib
+./p11.1
+
+# veya tek komutta derleme ve çalıştırma:
+gcc -Wall hafta11/p11.4.c -o p11.4 -lraylib && ./p11.4
 ```
 
 
