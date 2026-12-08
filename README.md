@@ -15,6 +15,7 @@ Bu depo, **CENG 121 Algoritmalar ve Programlama** dersi laboratuvar uygulamalar�
 * **[Hafta 8: C Programlama Uygulamaları](#-hafta-8-c-programlama-uygulamaları)** *(İşaretçiler (Pointers), İşaretçi Aritmetiği, `const` İşaretçiler & Kayan Pencere)*
 * **[Hafta 10: C Programlama Uygulamaları](#-hafta-10-c-programlama-uygulamaları)** *(Yapılar (`struct`), `typedef`, Yapı Dizileri, Öklid Uzaklığı & Banka Simülasyonu)*
 * **[Hafta 11: C Programlama Uygulamaları](#-hafta-11-c-programlama-uygulamaları)** *(Raylib ile 2B Grafik & Oyun Programlama, Fizik, Fare/Klavye Etkileşimi & Çarpışma Tespiti)*
+* **[Hafta 12: C Programlama Uygulamaları](#-hafta-12-c-programlama-uygulamaları)** *(Dosya İşlemleri, Metin & İkili (Binary) Dosyalar, `fgetc`, `fread` & Durum Makinesi)*
 
 ---
 
@@ -741,6 +742,84 @@ gcc -Wall hafta11/p11.1.c -o p11.1 -lraylib
 
 # veya tek komutta derleme ve çalıştırma:
 gcc -Wall hafta11/p11.4.c -o p11.4 -lraylib && ./p11.4
+```
+
+---
+
+## 💾 Hafta 12: C Programlama Uygulamaları
+
+Hafta 12 laboratuvarında C dilinde **dosya işlemleri (file I/O)** konusu ele alınmıştır. Metin dosyalarının açılması (`fopen(..., "r")`), `fgetc` ve `EOF` ile karakter bazlı okuma, `<ctype.h>` (`isalpha`) ve `bool` bayrak kullanarak durum makinesi (state machine) mantığıyla kelime analizi, ayrıca ikili (binary) dosyalardan `fopen(..., "rb")` ve `fread` ile yapı (`struct`) kayıtlarının toplu okunup işlenmesi uygulanmıştır.
+
+### 📋 Hafta 12 Problem ve Çözüm Özeti
+
+| Dosya | Problem / Rol | Konu & Anahtar Kavramlar |
+| :--- | :--- | :--- |
+| [`p12.1.c`](hafta12/p12.1.c) | **Dosyadaki Kelime Sayısını Bulma** | `FILE *`, `fopen("r")`, `fgetc`/`EOF`, `isalpha`, durum geçişi (dışarı $\rightarrow$ içeri) |
+| [`p12.2.c`](hafta12/p12.2.c) | **Belirli Uzunluklu ($n$) Kelime Sayısını Bulma** | Karakter sayacı, durum geçişi (içeri $\rightarrow$ dışarı), `uzunluk == n` kontrolü |
+| [`p12.3.c`](hafta12/p12.3.c) | **İkili (Binary) Kütüphane Dosyası İstatistikleri** | `fopen("rb")`, `fread`, `Kitap` yapı dizisi, boş kayıt filtresi (`kitap_no != 0`), `strcmp` |
+| [`kutuphane_olustur.c`](hafta12/kutuphane_olustur.c) | **Test Verisi Üretici *(Yardımcı)*** | `fopen("wb")`, `fwrite`, rastgele `kutuphane.dat` oluşturma ve beklenen çıktı hesaplama |
+
+> [!NOTE]
+> `hafta12/hikayeler/` klasöründe Problem 12.1 ve 12.2'yi test etmek için 20 adet ASCII hikâye metni (`hikaye1.txt` – `hikaye20.txt`), `hafta12/` dizininde ise Problem 12.3 için örnek ikili veri dosyası ([`kutuphane.dat`](hafta12/kutuphane.dat)) ve beklenen çıktı referansı ([`kutuphane_cikti.txt`](hafta12/kutuphane_cikti.txt)) bulunmaktadır.
+
+---
+
+### 🔍 Kodların Detaylı Analizi
+
+#### 1. Problem 12.1: Dosyadaki Kelime Sayısını Bulma ([`p12.1.c`](hafta12/p12.1.c))
+* **Amaç:** Kullanıcı tarafından adı verilen ASCII metin dosyasındaki toplam kelime sayısını hesaplamak (ardışık alfabetik karakterler `a-z`, `A-Z` bir kelime kabul edilir; boşluk, rakam ve noktalama işaretleri ayırıcıdır).
+* **Fonksiyon İmzası:** `int kelime_sayisi(char *dosya_adi);`
+* **Algoritma Mantığı:**
+  * `fopen(dosya_adi, "r")` ile dosya açılır; `dosya == NULL` durumunda `-1` döndürülür.
+  * `fgetc(dosya)` dönüş değerinin `EOF` ile doğru karşılaştırılabilmesi için okunan karakter `int ch;` değişkeninde tutulur.
+  * `bool icinde = false;` bayrağı ile kelimenin içinde olup olunmadığı izlenir:
+    * `isalpha(ch) && !icinde` koşulu sağlandığında (kelime dışından içine geçiş) yeni bir kelime başlamış demektir; `ks++` artırılır ve `icinde = true` yapılır.
+    * `!isalpha(ch)` durumunda `icinde = false` yapılarak kelime dışına çıkılır.
+
+#### 2. Problem 12.2: Belirli Uzunluklu ($n$) Kelime Sayısını Bulma ([`p12.2.c`](hafta12/p12.2.c))
+* **Amaç:** Kullanıcıdan alınan dosya adı ve $n$ uzunluk değerine göre, dosyada tam olarak $n$ harften oluşan kaç adet kelime bulunduğunu tespit etmek.
+* **Fonksiyon İmzası:** `int n_uzunluklu_kelime_sayisi(char *dosya_adi, int n);`
+* **Algoritma Mantığı:**
+  * Bir önceki problemden farklı olarak, bir kelimenin uzunluğu ancak kelime bittiğinde kesinleştiği için sayma işlemi **içeri $\rightarrow$ dışarı geçişinde** yapılır.
+  * Okunan karakter alfabetik ise (`if (isalpha(ch))`) `uzunluk++` artırılır ve `icinde = true` olarak işaretlenir.
+  * Kelime içindeyken harf olmayan bir karaktere rastlandığında (`if (icinde && !isalpha(ch))`) kelime tamamlanmış olur: `uzunluk == n` ise `ks++` artırılır; ardından bir sonraki kelime için `uzunluk = 0` ve `icinde = false` sıfırlaması yapılır.
+
+#### 3. Problem 12.3: İkili (Binary) Kütüphane Dosyası İstatistikleri ([`p12.3.c`](hafta12/p12.3.c))
+* **Amaç:** En fazla 50 adet `Kitap` kaydı barındıran ikili (`.dat`) dosyayı okuyarak dolu kayıtlar üzerinden 5 temel istatistiği (kitap çeşidi sayısı, toplam stok, en fazla stok adeti, stoku 1 olan kitap sayısı ve alfabetik olarak en küçük kitap adı) hesaplayıp yazdırmak.
+* **Yapı Tanımı:**
+  ```c
+  typedef struct kitap {
+      int kitap_no;
+      char adi[150];
+      char yazar[100];
+      int stok;
+  } Kitap;
+  ```
+* **Önemli Noktalar:**
+  * Dosya adı tampon taşmasını önlemek için `scanf("%99s", dosya_adi);` ile okunur ve dosya ikili okuma modunda (`fopen(dosya_adi, "rb")`) açılır.
+  * `fread(kitaplar, sizeof(Kitap), KAYIT_SAYISI, dosya);` çağrısı ile 50 adet `Kitap` kaydı tek seferde bellek dizisine aktarılır.
+  * Dosyada boş kayıtlar bulunabileceği için yalnızca `kitaplar[i].kitap_no != 0` koşulunu sağlayan kayıtlar işleme alınır.
+  * Alfabetik olarak en küçük kitap adı `<string.h>` içindeki `strcmp(kitaplar[i].adi, kitaplar[enKucukIndeks].adi) < 0` karşılaştırması ile belirlenir.
+
+#### 4. Yardımcı Program: Kütüphane Veri Dosyası Üretici ([`kutuphane_olustur.c`](hafta12/kutuphane_olustur.c))
+* **Amaç:** 101 kitaplık hazır listeden rastgele (her indeks `%50` olasılıkla dolu, `1–10` arası stokla) 50 kayıtlık bir `Kitap` dizisi oluşturup `fwrite` ile [`kutuphane.dat`](hafta12/kutuphane.dat) ikili dosyasına yazmak ve Problem 12.3'ü doğrulamak için beklenen istatistik çıktılarını ekrana basmak.
+
+---
+
+### ⚙️ C Kodlarını Derleme ve Çalıştırma
+
+Terminal üzerinden Hafta 12 kodlarını derleyip çalıştırmak için:
+
+```bash
+# Örnek: Problem 12.1 için (girdi örneği: hafta12/hikayeler/hikaye10.txt)
+gcc -Wall hafta12/p12.1.c -o p12.1
+./p12.1
+
+# Örnek: Problem 12.2 için (girdi örneği: hafta12/hikayeler/hikaye10.txt 11)
+gcc -Wall hafta12/p12.2.c -o p12.2 && ./p12.2
+
+# Örnek: Problem 12.3 için (girdi örneği: hafta12/kutuphane.dat)
+gcc -Wall hafta12/p12.3.c -o p12.3 && ./p12.3
 ```
 
 

@@ -1,0 +1,5 @@
+Kitap sayısı: 20
+Toplam kitap sayısı: 124
+En fazla stok adeti: 10
+Stoku bir olan kitap sayısı: 1
+En kucuk kitap adı: A Game of Thrones
